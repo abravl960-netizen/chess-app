@@ -43,9 +43,9 @@ h1{font-size:1.05rem;margin:0 0 2px;color:var(--mute);font-weight:600}
 .ev{position:relative;height:22px;border-radius:6px;background:#2b303a;overflow:hidden;margin:0 0 10px}
 .evw{height:100%;width:50%;background:#f3f4ef;transition:width .3s}
 .ev span{position:absolute;left:8px;top:0;line-height:22px;font-size:.8rem;font-weight:700;color:#fff;mix-blend-mode:difference}
-.coach{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--dark);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.coach{width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:var(--dark);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.savebtn{width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .cout{margin-top:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;line-height:1.5}
-#ctext{margin-top:10px;white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;align-items:center}
 .mn{color:var(--mute);margin-left:6px;font-variant-numeric:tabular-nums}
 .ch{padding:2px 7px;border-radius:6px;font-size:.85rem;font-weight:600;background:var(--line);color:var(--ink)}
@@ -87,7 +87,8 @@ h1{font-size:1.05rem;margin:0 0 2px;color:var(--mute);font-weight:600}
   </div>
   <div class="moves" id="moves">Ходов пока нет.</div>
   <button class="coach" id="coach">Разбор партии</button>
-  <div class="cout" id="cout" hidden><div id="an"></div><div id="ctext"></div></div>
+  <button class="savebtn" id="save">Сохранить партию в базу</button>
+  <div class="cout" id="cout" hidden><div id="an"></div></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
@@ -261,21 +262,12 @@ function after() {
   }, 10);
 }
 
-function newGame() { if (analyzing) return; gen++; thinking = false; g.reset(); clear(); setTC(); flip = side === 'b'; skin(); say('hi'); render(); }
+function newGame() { if (analyzing) return; gen++; thinking = false; g.reset(); clear(); setTC(); flip = side === 'b'; skin(); say('hi'); $('cout').hidden = true; render(); }
 $('new').onclick = newGame;
 $('side').onchange = () => { side = $('side').value; newGame(); };
 $('lvl').onchange = () => { level = +$('lvl').value; newGame(); };
 $('tc').onchange = () => newGame();
 
-if (window.claude && claude.use) claude.use('sample').then(s => { if (s) { window.askClaude = s; $('coach').hidden = false; } }).catch(() => {});
-$('coach').onclick = async () => {
-  const out = $('cout'); out.hidden = false;
-  if (!g.history().length) { out.textContent = 'Сначала сыграй несколько ходов.'; return; }
-  out.textContent = 'Claude разбирает партию…';
-  const p = 'Ты шахматный тренер. Разбери партию на русском для новичка: кто стоит лучше и почему, два-три ключевых момента, один совет на будущее. Не больше 150 слов, без таблиц.\nПартия (PGN): ' + g.pgn() + '\nПозиция (FEN): ' + g.fen() + '\nОценка движка (плюс — перевес белых, в пешках): ' + $('evtext').textContent;
-  try { await window.askClaude(p, {cache: false, onText: ({text}) => { out.textContent = text; }}); }
-  catch (e) { out.textContent = e && e.code === 'not_granted' ? 'Нужно разрешить Claude доступ на этой странице.' : 'Не получилось получить разбор. Попробуй ещё раз.'; }
-};
 $('undo').onclick = () => {
   if (analyzing) return;
   gen++; thinking = false; g.undo();
@@ -392,7 +384,6 @@ function playUser(m) {
 }
 
 setTC(); skin(); say('hi');
-let analyzing2 = false;
 const LB = {br:['Блестящий','!!'], gr:['Отличный','!'], gd:['Хороший','✓'], ok:['Нормальный','·'], bk:['Теория','т'], bad:['Плохой','?'], bl:['Зевок','??']};
 const OP = [['e4 e5 Nf3 Nc6 Bb5','Испанская партия'],['e4 e5 Nf3 Nc6 Bc4','Итальянская партия'],['e4 e5 Nf3 Nc6 d4','Шотландская партия'],['e4 e5 Nf3 Nf6','Русская партия'],['e4 e5 Nf3 Nc6','Открытая игра'],['e4 e5 f4','Королевский гамбит'],['e4 e5 Nc3','Венская партия'],['e4 e5 Bc4','Партия слона'],['e4 e5','Открытая игра'],['e4 c5','Сицилианская защита'],['e4 e6','Французская защита'],['e4 c6','Защита Каро-Канн'],['e4 d5','Скандинавская защита'],['e4 d6','Защита Пирца'],['e4 g6','Современная защита'],['e4 Nf6','Защита Алёхина'],['d4 d5 c4 e6','Ферзевый гамбит отказанный'],['d4 d5 c4 dxc4','Ферзевый гамбит принятый'],['d4 d5 c4','Ферзевый гамбит'],['d4 d5','Ферзевая игра'],['d4 Nf6 c4 g6','Королевская индийская защита'],['d4 Nf6 c4 e6','Индийская защита'],['d4 Nf6','Индийская защита'],['c4','Английское начало'],['Nf3','Дебют Рети'],['f4','Дебют Берда'],['b3','Дебют Ларсена']].sort((a, b) => b[0].split(' ').length - a[0].split(' ').length);
 const cl = s => Math.max(-1000, Math.min(1000, s));
@@ -462,21 +453,28 @@ async function analyze() {
   h += '</div>' + (bad.length ? bad.join('<br>') : 'Плохих ходов и зевков не найдено.');
   h += `<div class='leg'>!! блестящий, ! отличный, ✓ хороший, · нормальный, т теория, ? плохой, ?? зевок. Оценка приблизительная: простой движок смотрит на пару ходов вперёд.</div>`;
   $('an').innerHTML = h;
-  const info = 'Дебют: ' + open + '. Белые: ' + row('w') + '. Чёрные: ' + row('b') + '. Ошибки: ' + (bad.join(' ') || 'нет') + ' Партия: ' + g.pgn();
   render();
-  return info;
 }
 
 $('coach').onclick = async () => {
   if (analyzing || thinking) return;
-  $('cout').hidden = false; $('ctext').textContent = '';
+  $('cout').hidden = false;
   if (!g.history().length) { $('an').textContent = 'Сначала сыграй несколько ходов.'; return; }
-  const info = await analyze();
-  if (!window.askClaude) return;
-  $('ctext').textContent = 'Claude пишет комментарий…';
-  const p = 'Ты шахматный тренер. Движок уже оценил ходы партии. ' + info + '\nОбъясни по-русски простыми словами для новичка: что игрок сделал хорошо, в чём главные ошибки и почему, и дай один совет. Не больше 120 слов, без таблиц.';
-  try { await window.askClaude(p, {cache: false, onText: ({text}) => { $('ctext').textContent = text; }}); }
-  catch (e) { $('ctext').textContent = ''; }
+  await analyze();
+};
+
+$('save').onclick = () => {
+  if (!g.history().length) { alert('Сначала сделайте хотя бы один ход!'); return; }
+  const sans = g.history().map(h => h.replace(/[+#]/g, ''));
+  const data = {
+    opening: openName(sans),
+    result: status(),
+    pgn: g.pgn()
+  };
+  const url = new URL(window.parent.location.href);
+  url.searchParams.set('save_game', JSON.stringify(data));
+  window.parent.history.replaceState({}, '', url);
+  window.parent.location.reload();
 };
 render();
 </script>
