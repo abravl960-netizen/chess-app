@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Шахматы</title>
+<style>
+:root{--bg:#eef0f3;--panel:#fff;--ink:#1d2430;--mute:#66707f;--line:#cfd5dd;--light:#e3e7ec;--dark:#8497b0;--hl:rgba(255,196,60,.6);--dot:rgba(29,36,48,.3);--chk:rgba(214,64,64,.75);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b212b;--panel:#262e3a;--ink:#e8ecf2;--mute:#97a1b0;--line:#3a4453}}
+:root[data-theme="dark"]{--bg:#1b212b;--panel:#262e3a;--ink:#e8ecf2;--mute:#97a1b0;--line:#3a4453}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.app{max-width:520px;margin:0 auto;padding:14px 12px 24px}
+h1{font-size:1.05rem;margin:0 0 2px;color:var(--mute);font-weight:600}
+#status{font-size:1.35rem;font-weight:700;margin:0 0 12px;min-height:1.8em}
+.wrap{position:relative}
+.board{container-type:inline-size;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{min-width:0;min-height:0;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:10.5cqw;line-height:1}
+.sq.l{background:var(--light)}.sq.d{background:var(--dark)}
+.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:0;background:var(--hl)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--chk) 0,transparent 75%)}
+.sq span.w,.sq span.b{position:relative;z-index:1}
+.w{color:#fbfbf6;text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000}
+.b{color:#1a1d24}
+.sq.dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--dot);z-index:2}
+.sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:.9cqw solid var(--dot);z-index:2}
+.rk,.fl{position:absolute;font-size:2.6cqw;font-weight:700;color:var(--mute);z-index:3;pointer-events:none;font-family:system-ui,sans-serif}
+.rk{top:3%;left:4%}.fl{bottom:2%;right:5%}
+.promo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2%;background:rgba(20,25,33,.6);border-radius:8px}
+.promo button{width:20%;aspect-ratio:1;border:0;border-radius:10px;background:var(--dark);font-size:11cqw;line-height:1;cursor:pointer}
+.bar{display:flex;gap:8px;margin:12px 0}
+.bar button{flex:1;padding:12px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.bar button:focus-visible,.promo button:focus-visible{outline:3px solid #e8a317;outline-offset:2px}
+.bar button.main{background:var(--dark);border-color:var(--dark);color:#fff}
+.moves{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:3.2em;max-height:9em;overflow-y:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+.moves b{color:var(--ink);font-weight:600}
+.set{display:flex;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.set label{flex:1;min-width:140px;color:var(--mute);font-size:.9rem}
+.set select{width:100%;margin-top:3px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.ev{position:relative;height:22px;border-radius:6px;background:#2b303a;overflow:hidden;margin:0 0 10px}
+.evw{height:100%;width:50%;background:#f3f4ef;transition:width .3s}
+.ev span{position:absolute;left:8px;top:0;line-height:22px;font-size:.8rem;font-weight:700;color:#fff;mix-blend-mode:difference}
+.coach{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--dark);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.cout{margin-top:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;line-height:1.5}
+#ctext{margin-top:10px;white-space:pre-wrap}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;align-items:center}
+.mn{color:var(--mute);margin-left:6px;font-variant-numeric:tabular-nums}
+.ch{padding:2px 7px;border-radius:6px;font-size:.85rem;font-weight:600;background:var(--line);color:var(--ink)}
+.k-br{background:#1ba9a0;color:#fff}.k-gr{background:#4a86d8;color:#fff}.k-gd{background:#5da45d;color:#fff}.k-bk{background:#b49a6a;color:#fff}.k-bad{background:#e69a3c;color:#1d2430}.k-bl{background:#d64545;color:#fff}
+.leg{margin-top:8px;color:var(--mute);font-size:.82rem}
+.sq.pm::before{content:'';position:absolute;inset:0;background:rgba(70,130,220,.55)}
+.char{display:flex;gap:10px;align-items:center;margin:0 0 8px}
+.av{font-size:2rem;width:54px;height:54px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.bub{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:1;min-height:54px}
+.bub b{font-size:.82rem;color:var(--mute)}
+#say{line-height:1.35}
+.clock{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;margin:8px 0;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font-variant-numeric:tabular-nums}
+.clock b{font-size:1.25rem;color:var(--ink)}
+.clock.run{border-color:var(--dark);box-shadow:inset 3px 0 0 var(--dark)}
+.clock.low b{color:#d64545}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Шахматы</h1>
+  <p id="status"></p>
+  <div class="set">
+    <label>Играть за <select id="side"><option value="w">белых</option><option value="b">чёрных</option><option value="2">вдвоём</option></select></label>
+    <label>Соперник <select id="lvl"><option value="1">Бобби (лёгкий)</option><option value="2" selected>Лев (средний)</option><option value="3">Ворон (сильный)</option></select></label>
+    <label>Время <select id="tc"><option value="0">без часов</option><option value="180+0">3 мин</option><option value="300+0">5 мин</option><option value="600+0" selected>10 мин</option><option value="180+2">3 мин + 2 сек</option><option value="300+3">5 мин + 3 сек</option></select></label>
+  </div>
+  <div class="ev" title="Оценка позиции: белая часть — перевес белых"><div class="evw" id="evw"></div><span id="evtext">0.0</span></div>
+  <div class="char" id="char"><div class="av" id="av"></div><div class="bub"><b id="cn"></b><div id="say"></div></div></div>
+  <div class="clock" id="cktop"></div>
+  <div class="wrap">
+    <div class="board" id="board"></div>
+    <div class="promo" id="promo" hidden></div>
+  </div>
+  <div class="clock" id="ckbot"></div>
+  <div class="bar">
+    <button class="main" id="new">Новая партия</button>
+    <button id="undo">Отменить ход</button>
+    <button id="flip">Перевернуть</button>
+  </div>
+  <div class="moves" id="moves">Ходов пока нет.</div>
+  <button class="coach" id="coach">Разбор партии</button>
+  <div class="cout" id="cout" hidden><div id="an"></div><div id="ctext"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+const g = new Chess();
+let sel = null, flip = false, pending = null;
+const G = {p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'};
+const $ = id => document.getElementById(id);
+const name = (r, c) => 'abcdefgh'[c] + (8 - r);
+
+function status() {
+  if (flagged) return 'Время вышло. Победили ' + (flagged === 'w' ? 'чёрные' : 'белые') + '.';
+  if (thinking && !analyzing) return 'Соперник думает…';
+  if (g.in_checkmate()) return 'Мат. Победили ' + (g.turn() === 'w' ? 'чёрные' : 'белые') + '.';
+  if (g.in_stalemate()) return 'Пат. Ничья.';
+  if (g.in_threefold_repetition()) return 'Ничья: троекратное повторение.';
+  if (g.insufficient_material()) return 'Ничья: недостаточно материала.';
+  if (g.in_draw()) return 'Ничья: правило 50 ходов.';
+  return 'Ход ' + (g.turn() === 'w' ? 'белых' : 'чёрных') + (g.in_check() ? '. Шах!' : '.');
+}
+
+function render(skip) {
+  const board = g.board(), hist = g.history({verbose: true}), last = hist[hist.length - 1];
+  const targets = sel ? g.moves({square: sel, verbose: true}) : [];
+  let kingSq = null;
+  if (g.in_check()) board.forEach((row, r) => row.forEach((p, c) => {
+    if (p && p.type === 'k' && p.color === g.turn()) kingSq = name(r, c);
+  }));
+  let html = '';
+  for (let i = 0; i < 64; i++) {
+    const r = flip ? 7 - Math.floor(i / 8) : Math.floor(i / 8);
+    const c = flip ? 7 - i % 8 : i % 8;
+    const n = name(r, c), p = board[r][c];
+    const t = targets.find(m => m.to === n);
+    let cls = 'sq ' + ((r + c) % 2 ? 'd' : 'l');
+    if (n === sel || n === psel) cls += ' sel';
+    if (pm && (n === pm.from || n === pm.to)) cls += ' pm';
+    if (last && (n === last.from || n === last.to)) cls += ' last';
+    if (n === kingSq) cls += ' chk';
+    if (t) cls += (p || t.flags.includes('e')) ? ' cap' : ' dot';
+    html += `<div class="${cls}" data-s="${n}">`
+      + (p ? `<span class="${p.color}">${G[p.type]}\uFE0E</span>` : '')
+      + (i % 8 === 0 ? `<i class="rk" style="font-style:normal">${n[1]}</i>` : '')
+      + (i >= 56 ? `<i class="fl" style="font-style:normal">${n[0]}</i>` : '')
+      + '</div>';
+  }
+  $('board').innerHTML = html;
+  $('status').textContent = status();
+  const san = g.history();
+  let m = '';
+  for (let i = 0; i < san.length; i += 2)
+    m += `<b>${i / 2 + 1}.</b> ${san[i]} ${san[i + 1] || ''}&nbsp;&nbsp; `;
+  $('moves').innerHTML = m || 'Ходов пока нет.';
+  $('moves').scrollTop = 1e6;
+  tcStep();
+  if (!skip) after();
+}
+
+$('board').onclick = e => {
+  const s = e.target.closest('.sq');
+  if (!s || g.game_over() || flagged || pending || analyzing) return;
+  const n = s.dataset.s;
+  if (thinking || botTurn()) { premoveClick(n); return; }
+  const t = sel && g.moves({square: sel, verbose: true}).filter(m => m.to === n);
+  if (t && t.length) {
+    if (t[0].promotion) {
+      pending = {from: sel, to: n};
+      const col = g.turn();
+      $('promo').innerHTML = ['q', 'r', 'b', 'n'].map(x => `<button data-p="${x}" class="${col}" aria-label="${x}">${G[x]}\uFE0E</button>`).join('');
+      $('promo').hidden = false;
+      return;
+    }
+    playUser({from: sel, to: n});
+    sel = null;
+  } else {
+    const p = g.get(n);
+    sel = p && p.color === g.turn() && n !== sel ? n : null;
+  }
+  render();
+};
+
+$('promo').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  playUser({from: pending.from, to: pending.to, promotion: b.dataset.p});
+  pending = null; sel = null; $('promo').hidden = true;
+  render();
+};
+
+function clear() { sel = null; pending = null; pm = null; psel = null; $('promo').hidden = true; }
+let side = 'w', level = 2, thinking = false, gen = 0;
+const V = {p:100, n:320, b:330, r:500, q:900, k:0};
+const botTurn = () => side !== '2' && g.turn() !== side && !g.game_over() && !flagged;
+
+function ev() {
+  let s = 0; const b = g.board();
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p) continue;
+    const cen = 3.5 - Math.max(Math.abs(r - 3.5), Math.abs(c - 3.5));
+    let v = V[p.type];
+    if (p.type === 'p') v += (p.color === 'w' ? 6 - r : r - 1) * 8 + cen * 2;
+    else if (p.type === 'n' || p.type === 'b') v += cen * 8;
+    s += p.color === 'w' ? v : -v;
+  }
+  return s;
+}
+
+function ab(d, a, b) {
+  if (g.in_checkmate()) return -99999 - d;
+  if (g.in_draw()) return 0;
+  if (d === 0) return Q ? qs(a, b, 3) : (g.turn() === 'w' ? 1 : -1) * ev();
+  const gain = m => m.captured ? V[m.captured] * 10 - V[m.piece] : 0;
+  const ms = g.moves({verbose: true}).sort((x, y) => gain(y) - gain(x));
+  for (const m of ms) {
+    g.move(m); const sc = -ab(d - 1, -b, -a); g.undo();
+    if (sc >= b) return b;
+    if (sc > a) a = sc;
+  }
+  return a;
+}
+
+function bestMove() {
+  const ms = g.moves({verbose: true}).sort(() => Math.random() - .5);
+  let best = null, bs = -Infinity;
+  for (const m of ms) {
+    g.move(m);
+    const sc = -ab(level - 1, -Infinity, level === 1 ? Infinity : -bs) + (level === 1 ? Math.random() * 150 : 0);
+    g.undo();
+    if (sc > bs) { bs = sc; best = m; }
+  }
+  return best;
+}
+
+function bar() {
+  const sc = (g.turn() === 'w' ? 1 : -1) * ab(2, -Infinity, Infinity);
+  $('evw').style.width = (50 + 50 * Math.tanh(sc / 500)) + '%';
+  $('evtext').textContent = Math.abs(sc) > 90000 ? 'Мат' : (sc > 0 ? '+' : '') + (sc / 100).toFixed(1);
+}
+
+function after() {
+  const my = gen;
+  setTimeout(() => {
+    if (my !== gen) return;
+    bar();
+    if (botTurn() && !thinking) {
+      thinking = true; $('status').textContent = 'Бот думает…';
+      const t0 = Date.now();
+      setTimeout(() => {
+        if (my !== gen) { thinking = false; return; }
+        const m = bestMove();
+        setTimeout(() => {
+          thinking = false;
+          if (my !== gen || flagged) return;
+          if (m) {
+            const r = g.move(m);
+            if (g.in_checkmate()) say('win'); else if (g.in_draw()) say('draw');
+            else if (r.captured) say('take'); else if (g.in_check()) say('chk');
+          }
+          if (pm && !g.game_over()) {
+            const gr = grade({from: pm.from, to: pm.to, promotion: 'q'});
+            pm = null; psel = null;
+            if (gr) {
+              g.move(gr.mv);
+              if (g.in_checkmate()) say('lose'); else if (g.in_draw()) say('draw');
+              else if (['br', 'gr', 'bad', 'bl'].includes(gr.k)) say(gr.k);
+            }
+          }
+          render();
+        }, Math.max(0, DL[level]() - (Date.now() - t0)));
+      }, 50);
+    }
+  }, 10);
+}
+
+function newGame() { if (analyzing) return; gen++; thinking = false; g.reset(); clear(); setTC(); flip = side === 'b'; skin(); say('hi'); render(); }
+$('new').onclick = newGame;
+$('side').onchange = () => { side = $('side').value; newGame(); };
+$('lvl').onchange = () => { level = +$('lvl').value; newGame(); };
+$('tc').onchange = () => newGame();
+
+if (window.claude && claude.use) claude.use('sample').then(s => { if (s) { window.askClaude = s; $('coach').hidden = false; } }).catch(() => {});
+$('coach').onclick = async () => {
+  const out = $('cout'); out.hidden = false;
+  if (!g.history().length) { out.textContent = 'Сначала сыграй несколько ходов.'; return; }
+  out.textContent = 'Claude разбирает партию…';
+  const p = 'Ты шахматный тренер. Разбери партию на русском для новичка: кто стоит лучше и почему, два-три ключевых момента, один совет на будущее. Не больше 150 слов, без таблиц.\nПартия (PGN): ' + g.pgn() + '\nПозиция (FEN): ' + g.fen() + '\nОценка движка (плюс — перевес белых, в пешках): ' + $('evtext').textContent;
+  try { await window.askClaude(p, {cache: false, onText: ({text}) => { out.textContent = text; }}); }
+  catch (e) { out.textContent = e && e.code === 'not_granted' ? 'Нужно разрешить Claude доступ на этой странице.' : 'Не получилось получить разбор. Попробуй ещё раз.'; }
+};
+$('undo').onclick = () => {
+  if (analyzing) return;
+  gen++; thinking = false; g.undo();
+  if (side !== '2' && g.turn() !== side) g.undo();
+  clear(); render();
+};
+$('flip').onclick = () => { flip = !flip; render(); };
+
+let analyzing = false, Q = false, pm = null, psel = null, flagged = null, tcOn = false, inc = 0, lastLen = 0, lastT = Date.now(), T = {w: 0, b: 0};
+const DL = {1: () => 1800 + Math.random() * 1800, 2: () => 700 + Math.random() * 900, 3: () => 150 + Math.random() * 250};
+const CH = {
+  1: {n: 'Бобби-новичок', e: '🐣', L: {
+    hi: ['Привет! Я Бобби. Обещаю думать долго и неуверенно.'],
+    br: ['Что?! Это было гениально! Я даже клюв открыл.', 'Блестяще! Ты точно не подсматривал в учебник?'],
+    gr: ['Ого, отличный ход! Мне такое не по клюву.', 'Хороший удар! Запишу в блокнот.'],
+    gd: ['Неплохо, неплохо.', 'Ход хороший, я бы так тоже хотел.'],
+    ok: ['Ну… ходить можно и так.', 'Скучновато, но мне нравится.'],
+    bad: ['Хи-хи, кажется, это был не лучший ход.', 'Ой, я бы так не сыграл. А нет, сыграл бы.'],
+    bl: ['Ты подарил мне фигуру?! Спасибо!', 'Зевок! Я никому не скажу. Почти.'],
+    take: ['Ам! Вкусная фигура.', 'Беру! Надеюсь, не ловушка.'],
+    chk: ['Шах! Я сам удивился.', 'Шах, шах, ку-ку!'],
+    win: ['Мат! Я выиграл?! Мама, смотри!'],
+    lose: ['Мне мат… Это был мой лучший проигрыш.'],
+    draw: ['Ничья! Тоже хорошо, пойду за печеньем.']}},
+  2: {n: 'Лев', e: '🦁', L: {
+    hi: ['Я Лев. Сыграем по-честному.'],
+    br: ['Блестяще. Жертва, достойная уважения.', 'Вот это да. Такого я не ожидал.'],
+    gr: ['Сильный ход. Придётся постараться.', 'Отличная идея, ты растёшь.'],
+    gd: ['Хороший ход.', 'Разумно.'],
+    ok: ['Нормально, без лишнего.', 'Спокойный ход. Посмотрим.'],
+    bad: ['Неточно. Я это использую.', 'Не лучший выбор, друг.'],
+    bl: ['Зевок! Фигура моя.', 'Грубая ошибка. Такое я замечаю.'],
+    take: ['Беру. Спасибо за подарок.', 'Размен в мою пользу.'],
+    chk: ['Шах. Береги короля.', 'Шах! Двигайся осторожно.'],
+    win: ['Мат. Хорошая игра, сыграем ещё?'],
+    lose: ['Мат. Ты меня переиграл. Браво.'],
+    draw: ['Ничья. Разошлись честно.']}},
+  3: {n: 'Ворон', e: '🦅', L: {
+    hi: ['Я Ворон. Ходи быстрее, я уже подумал.'],
+    br: ['Любопытно. Это было красиво.', 'Блестяще. Признаю.'],
+    gr: ['Точный ход. Редкость.', 'Хм. Достойно.'],
+    gd: ['Допустимо.', 'Принято.'],
+    ok: ['Предсказуемо.', 'Ход как ход.'],
+    bad: ['Слабо. Я воспользуюсь.', 'Ошибка. Продолжай в том же духе.'],
+    bl: ['Зевок. Ожидаемо.', 'Фигура потеряна. Как грустно.'],
+    take: ['Моё.', 'Взято. Следующий.'],
+    chk: ['Шах.', 'Шах. Твой король нервничает.'],
+    win: ['Мат. Как и планировалось.'],
+    lose: ['Мат… Невозможно. Реванш.'],
+    draw: ['Ничья. Допустимо. Пока.']}}
+};
+function say(k) { const a = CH[level].L[k]; $('say').textContent = a[Math.floor(Math.random() * a.length)]; }
+function skin() { $('av').textContent = CH[level].e; $('cn').textContent = CH[level].n; $('char').hidden = side === '2'; }
+
+function setTC() {
+  const v = $('tc').value; flagged = null; lastLen = 0; lastT = Date.now();
+  if (v === '0') { tcOn = false; return; }
+  const [m, i] = v.split('+').map(Number); T = {w: m * 60000, b: m * 60000}; inc = i * 1000; tcOn = true;
+}
+const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function clocks() {
+  const top = flip ? 'w' : 'b', bot = flip ? 'b' : 'w';
+  [['cktop', top], ['ckbot', bot]].forEach(([id, c]) => {
+    const el = $(id), run = tcOn && lastLen > 0 && !g.game_over() && !flagged && g.turn() === c;
+    el.className = 'clock' + (run ? ' run' : '') + (flagged === c || (tcOn && T[c] < 10000) ? ' low' : '');
+    el.innerHTML = '<span>' + (c === 'w' ? 'Белые' : 'Чёрные') + (side !== '2' && c === side ? ' (вы)' : '') + '</span><b>' + (tcOn ? fmt(T[c]) : '—') + '</b>';
+  });
+}
+function tcStep() {
+  const L = g.history().length;
+  if (tcOn && L > lastLen && !flagged) T[g.turn() === 'w' ? 'b' : 'w'] += inc;
+  lastLen = L; clocks();
+}
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(now - lastT, 1000); lastT = now;
+  if (!tcOn || analyzing || flagged || lastLen === 0 || g.game_over()) { if (tcOn) clocks(); return; }
+  const c = g.turn(); T[c] -= dt;
+  if (T[c] <= 0) { T[c] = 0; flagged = c; if (side !== '2') say(c === side ? 'lose' : 'win'); render(true); return; }
+  clocks();
+}, 100);
+
+function premoveClick(n) {
+  const p = g.get(n);
+  if (psel === null) { if (p && p.color === side) psel = n; else pm = null; }
+  else if (n === psel) psel = null;
+  else if (p && p.color === side) psel = n;
+  else { pm = {from: psel, to: n}; psel = null; }
+  render(true);
+}
+
+function grade(m) {
+  const ms = g.moves({verbose: true});
+  const mv = ms.find(x => x.from === m.from && x.to === m.to && (!x.promotion || x.promotion === (m.promotion || 'q')));
+  if (!mv) return null;
+  Q = true;
+  const sc = ms.map(x => { g.move(x); const s = cl(-ab(0, -Infinity, Infinity)); g.undo(); return {x, s}; }).sort((a, b) => b.s - a.s);
+  const pl = sc.find(o => o.x === mv), loss = sc[0].s - pl.s, gap = sc.length > 1 ? sc[0].s - sc[1].s : 0;
+  let k;
+  if (loss <= 20 && pl.s > -200 && pl.s < 500 && sacr(mv)) k = 'br';
+  else if (loss <= 10 && gap >= 120 && !(mv.captured && gap < 300)) k = 'gr';
+  else k = loss <= 25 ? 'gd' : loss <= 70 ? 'ok' : loss <= 250 ? 'bad' : 'bl';
+  Q = false;
+  return {k, mv};
+}
+
+function playUser(m) {
+  const gr = side === '2' ? null : grade(m);
+  const r = g.move(gr ? gr.mv : m);
+  if (gr && r) {
+    if (g.in_checkmate()) say('lose'); else if (g.in_draw()) say('draw');
+    else if (!((gr.k === 'gd' || gr.k === 'ok') && Math.random() > 0.45)) say(gr.k);
+  }
+  return r;
+}
+
+setTC(); skin(); say('hi');
+let analyzing2 = false;
+const LB = {br:['Блестящий','!!'], gr:['Отличный','!'], gd:['Хороший','✓'], ok:['Нормальный','·'], bk:['Теория','т'], bad:['Плохой','?'], bl:['Зевок','??']};
+const OP = [['e4 e5 Nf3 Nc6 Bb5','Испанская партия'],['e4 e5 Nf3 Nc6 Bc4','Итальянская партия'],['e4 e5 Nf3 Nc6 d4','Шотландская партия'],['e4 e5 Nf3 Nf6','Русская партия'],['e4 e5 Nf3 Nc6','Открытая игра'],['e4 e5 f4','Королевский гамбит'],['e4 e5 Nc3','Венская партия'],['e4 e5 Bc4','Партия слона'],['e4 e5','Открытая игра'],['e4 c5','Сицилианская защита'],['e4 e6','Французская защита'],['e4 c6','Защита Каро-Канн'],['e4 d5','Скандинавская защита'],['e4 d6','Защита Пирца'],['e4 g6','Современная защита'],['e4 Nf6','Защита Алёхина'],['d4 d5 c4 e6','Ферзевый гамбит отказанный'],['d4 d5 c4 dxc4','Ферзевый гамбит принятый'],['d4 d5 c4','Ферзевый гамбит'],['d4 d5','Ферзевая игра'],['d4 Nf6 c4 g6','Королевская индийская защита'],['d4 Nf6 c4 e6','Индийская защита'],['d4 Nf6','Индийская защита'],['c4','Английское начало'],['Nf3','Дебют Рети'],['f4','Дебют Берда'],['b3','Дебют Ларсена']].sort((a, b) => b[0].split(' ').length - a[0].split(' ').length);
+const cl = s => Math.max(-1000, Math.min(1000, s));
+const openName = s => { const j = s.join(' '); const o = OP.find(o => j === o[0] || j.startsWith(o[0] + ' ')); return o ? o[1] : 'не определён'; };
+
+function qs(a, b, k) {
+  const st = (g.turn() === 'w' ? 1 : -1) * ev();
+  if (st >= b) return b;
+  if (st > a) a = st;
+  if (k === 0) return a;
+  const ms = g.moves({verbose: true}).filter(m => m.captured).sort((x, y) => V[y.captured] - V[x.captured]);
+  for (const m of ms) {
+    g.move(m); const sc = -qs(-b, -a, k - 1); g.undo();
+    if (sc >= b) return b;
+    if (sc > a) a = sc;
+  }
+  return a;
+}
+
+function sacr(m) {
+  if (V[m.piece] < 300) return false;
+  g.move(m);
+  let net = (m.captured ? V[m.captured] : 0) - V[m.piece], res = false;
+  const caps = g.moves({verbose: true}).filter(x => x.to === m.to && x.captured).sort((a, b) => V[a.piece] - V[b.piece]);
+  if (caps.length) {
+    const c = caps[0]; g.move(c);
+    if (g.moves({verbose: true}).some(x => x.to === m.to && x.captured)) net += V[c.piece];
+    g.undo();
+    res = net <= -200;
+  }
+  g.undo();
+  return res;
+}
+
+async function analyze() {
+  analyzing = true; thinking = true; gen++; Q = true;
+  const H = g.history({verbose: true}), sans = H.map(h => h.san.replace(/[+#]/g, '')), n = H.length;
+  for (let i = 0; i < n; i++) g.undo();
+  const R = [];
+  for (let i = 0; i < n; i++) {
+    $('an').textContent = 'Анализ: ход ' + (i + 1) + ' из ' + n + '…';
+    await new Promise(r => setTimeout(r, 0));
+    const col = g.turn();
+    const sc = g.moves({verbose: true}).map(m => { g.move(m); const s = cl(-ab(0, -Infinity, Infinity)); g.undo(); return {m, s}; }).sort((a, b) => b.s - a.s);
+    const best = sc[0], pl = sc.find(x => x.m.san === H[i].san) || best;
+    const loss = best.s - pl.s, gap = sc.length > 1 ? best.s - sc[1].s : 0;
+    const pre = sans.slice(0, i + 1).join(' ');
+    let k;
+    if (OP.some(o => o[0] === pre || o[0].startsWith(pre + ' '))) k = 'bk';
+    else if (loss <= 20 && pl.s > -200 && pl.s < 500 && sacr(pl.m)) k = 'br';
+    else if (loss <= 10 && gap >= 120 && !(H[i].captured && gap < 300)) k = 'gr';
+    else k = loss <= 25 ? 'gd' : loss <= 70 ? 'ok' : loss <= 250 ? 'bad' : 'bl';
+    R.push({i, col, san: H[i].san, k, best: best.m.san});
+    g.move(H[i]);
+  }
+  analyzing = false; thinking = false; Q = false;
+  const open = openName(sans);
+  const cnt = {w: {}, b: {}};
+  R.forEach(r => { cnt[r.col][r.k] = (cnt[r.col][r.k] || 0) + 1; });
+  const row = c => Object.keys(LB).filter(k => cnt[c][k]).map(k => LB[k][0] + ': ' + cnt[c][k]).join(', ') || '—';
+  const bad = R.filter(r => r.k === 'bad' || r.k === 'bl').map(r => 'Ход ' + (Math.floor(r.i / 2) + 1) + ' (' + (r.col === 'w' ? 'белые' : 'чёрные') + '): ' + r.san + ' — ' + LB[r.k][0].toLowerCase() + '. Лучше было ' + r.best + '.');
+  let h = `<b>Дебют:</b> ${open}<br><b>Белые:</b> ${row('w')}<br><b>Чёрные:</b> ${row('b')}<div class='chips'>`;
+  R.forEach(r => {
+    if (r.col === 'w') h += `<span class='mn'>${Math.floor(r.i / 2) + 1}.</span>`;
+    h += `<span class='ch k-${r.k}' title='${LB[r.k][0]}'>${r.san} ${LB[r.k][1]}</span>`;
+  });
+  h += '</div>' + (bad.length ? bad.join('<br>') : 'Плохих ходов и зевков не найдено.');
+  h += `<div class='leg'>!! блестящий, ! отличный, ✓ хороший, · нормальный, т теория, ? плохой, ?? зевок. Оценка приблизительная: простой движок смотрит на пару ходов вперёд.</div>`;
+  $('an').innerHTML = h;
+  const info = 'Дебют: ' + open + '. Белые: ' + row('w') + '. Чёрные: ' + row('b') + '. Ошибки: ' + (bad.join(' ') || 'нет') + ' Партия: ' + g.pgn();
+  render();
+  return info;
+}
+
+$('coach').onclick = async () => {
+  if (analyzing || thinking) return;
+  $('cout').hidden = false; $('ctext').textContent = '';
+  if (!g.history().length) { $('an').textContent = 'Сначала сыграй несколько ходов.'; return; }
+  const info = await analyze();
+  if (!window.askClaude) return;
+  $('ctext').textContent = 'Claude пишет комментарий…';
+  const p = 'Ты шахматный тренер. Движок уже оценил ходы партии. ' + info + '\nОбъясни по-русски простыми словами для новичка: что игрок сделал хорошо, в чём главные ошибки и почему, и дай один совет. Не больше 120 слов, без таблиц.';
+  try { await window.askClaude(p, {cache: false, onText: ({text}) => { $('ctext').textContent = text; }}); }
+  catch (e) { $('ctext').textContent = ''; }
+};
+render();
+</script>
+</body>
+</html>
