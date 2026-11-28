@@ -98,7 +98,23 @@ if "save_game" in st.query_params:
 with open("chess.html", "r", encoding="utf-8") as f:
     html_code = f.read()
 
-components.html(html_code, height=960, scrolling=True)
+# Передаём браузерной части только публичный Supabase key и JWT
+# текущего вошедшего пользователя. Secret/service_role сюда не помещать.
+online_config = {
+    "supabaseUrl": url,
+    "supabaseKey": key,
+    "userId": str(user.id),
+    "accessToken": st.session_state.get("access_token", ""),
+    "refreshToken": st.session_state.get("refresh_token", ""),
+}
+config_script = (
+    "<script>window.CHESS_ONLINE_CONFIG = "
+    + json.dumps(online_config).replace("</", "<\\/")
+    + ";</script>\n"
+)
+html_code = html_code.replace("</head>", config_script + "</head>", 1)
+
+components.html(html_code, height=1120, scrolling=True)
 
 st.divider()
 st.subheader("📜 Мои сохранённые партии")
