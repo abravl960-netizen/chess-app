@@ -1,4 +1,3 @@
-
 -- 1. Создай таблицу результатов.
 create table if not exists public.santa_assignments (
     giver text primary key,
